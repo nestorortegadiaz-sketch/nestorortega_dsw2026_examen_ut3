@@ -1,5 +1,5 @@
-// Capa de servicios: lógica de negocio y datos. Es TypeScript puro: nunca
-// importa Express ni utiliza req/res/next, por lo que puede probarse sin HTTP.
+// Services layer: business logic and data. Plain TypeScript — it never
+// imports Express nor touches req/res/next, so it can be tested without HTTP.
 
 import { randomUUID } from 'node:crypto';
 
@@ -15,37 +15,41 @@ export interface ArticleChanges {
   description?: string;
 }
 
-// Ahora el array en memoria reside aquí, no en las rutas.
-export const articles: Article[] = [];
+// The in-memory array now lives here, not in the routes.
+const articles: Article[] = [];
 
-// Devuelve una página de artículos y los datos de paginación.
-export function list(page: number, limit: number, sinDescripcion: number) {
+export function list(page: number, limit: number, sinDescripcion: boolean = false) {
+  // Sin filtro, conservamos el listado habitual de todos los artículos.
+  let filteredArticles = articles;
+
+  if (sinDescripcion) {
+    filteredArticles = articles.filter(
+      (article) => article.description === 'Sin descripción',
+    );
+  }
+
   const start = (page - 1) * limit;
   return {
-    data: articles.slice(start, start + limit),
-    pagination: { page, limit, total: articles.length },
+    data: filteredArticles.slice(start, start + limit),
+    pagination: { page, limit, total: filteredArticles.length },
   };
 }
 
-// Busca un artículo por su ID; devuelve undefined si no lo encuentra.
 export function getById(id: string): Article | undefined {
   return articles.find((article) => article.id === id);
 }
 
-// Crea un artículo con un ID y una fecha de creación nuevos.
-export function create(title: string, description?: string): Article {
+export function create(title: string, description: string): Article {
   const article: Article = {
     id: randomUUID(),
     title,
-    // Usar una descripción predeterminada si está vacía o no existe.
-    description: description || 'Sin descripción',
+    description,
     createdAt: new Date().toISOString(),
   };
   articles.push(article);
   return article;
 }
 
-// Actualiza solo los campos recibidos; devuelve undefined si no existe.
 export function update(id: string, changes: ArticleChanges): Article | undefined {
   const article = getById(id);
   if (!article) {

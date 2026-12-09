@@ -31,10 +31,15 @@ export function errorHandler(
     res.status(err.statusCode).json({ error: err.code ?? 'ERROR', message: err.message });
     return;
   }
+
   if (err instanceof AppErrorDescription) {
-    res.status(400).json({ error: err.code ?? 'INVALID_DESCRIPTION', message: 'Description must not contain ERROR' });
+    res.status(err.statusCode).json({
+      error: err.code ?? 'INVALID_DESCRIPTION',
+      message: err.message
+    });
     return;
   }
+
 
   // express.json() lanza un SyntaxError cuando el cuerpo no contiene JSON válido.
   // Es un error del cliente, por lo que corresponde un 400 y no un 500.

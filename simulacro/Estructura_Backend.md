@@ -108,3 +108,11 @@ La arquitectura por capas permite organizar el backend de forma clara:
 - `app.ts` configura Express y `server.ts` arranca el servidor.
 
 Separar estas responsabilidades facilita encontrar errores, modificar funcionalidades y ampliar el proyecto sin tener todo el código mezclado en un único archivo.
+
+$env:NODE_ENV = "production"
+
+if (env.NODE_ENV === 'production') {
+  // Comportamiento para producción
+} else {
+  // Comportamiento para desarrollo
+}

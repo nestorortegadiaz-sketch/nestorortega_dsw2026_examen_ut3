@@ -15,11 +15,11 @@ export function list(req: Request, res: Response, next: NextFunction): void {
     // req.query siempre llega como texto: el controlador lo convierte.
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 20);
-    const sinDescripcion  = Number (req.query.limit ?? 1);
-    if (sinDescripcion == 1){
-      const filteredArticles = articles.filter( 
-(articles) => articles.title === 'Sin descripcion', 
-);
+    const sinDescripcion = Number(req.query.limit ?? 1);
+    if (sinDescripcion == 1) {
+      const filteredArticles = articles.filter(
+        (articles) => articles.title === 'Sin descripcion',
+      );
     }
 
     res.json(articlesService.list(page, limit, sinDescripcion));
@@ -42,34 +42,40 @@ export function getById(req: Request, res: Response, next: NextFunction): void {
 }
 
 // POST: valida los datos recibidos y crea un artículo con respuesta 201.
+
 export function create(req: Request, res: Response, next: NextFunction): void {
   console.log('[4] articlesController.create', req.requestId);
 
   try {
     const { title, description } = req.body;
+
     if (!title || typeof title !== 'string') {
       throw new AppError(400, 'Missing required field: title', 'BAD_REQUEST');
-      
     }
+
+    // Validar la descripción antes de guardar el artículo.
+    if (description === 'ERROR') {
+      throw new AppErrorDescription(
+        400,
+        'Description must not contain ERROR',
+        'INVALID_DESCRIPTION'
+      );
+    }
+
     const article = articlesService.create(
       title.trim(),
       typeof description === 'string' ? description.trim() : '',
     );
-    if (description == "ERROR"){
-      throw new AppErrorDescription(400, 'INVALID_DESCRIPTION',  'Description must not contain ERROR')
-    }
-    // Comprobar si la descripcion es valida
-    if (typeof description !== undefined){
-      description == "Error"
-    }
-      
+
     console.log('[5] Respuesta preparada: 201', req.requestId, { data: article });
-    
+
     res.status(201).json({ data: article });
+
   } catch (err) {
     next(err);
   }
 }
+
 
 // PATCH: aplica los cambios enviados y devuelve 404 si el artículo no existe.
 export function update(req: Request, res: Response, next: NextFunction): void {

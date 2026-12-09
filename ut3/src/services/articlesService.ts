@@ -37,7 +37,8 @@ export function create(title: string, description?: string): Article {
   const article: Article = {
     id: randomUUID(),
     title,
-    description :"",
+    // Usar una descripción predeterminada si está vacía o no existe.
+    description: description || 'Sin descripción',
     createdAt: new Date().toISOString(),
   };
   articles.push(article);

@@ -15,9 +15,6 @@ import { healthRouter } from './routes/health.js';
 
 export function createApp(): Application {
   const app = express();
-if (process.env.DEPURACION == undefined) {
-  process.env.DEPURACION == 0;
-}
   app.use(requestId); // primero: lo siguiente puede leer req.requestId
   app.use(logger);
   app.use(express.json());

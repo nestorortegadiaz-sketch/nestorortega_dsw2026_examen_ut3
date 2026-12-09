@@ -1,27 +1,24 @@
-// Capa de controladores: lee req, valida manualmente los datos, llama al servicio
-// y devuelve la respuesta. Los errores se lanzan como AppError y se entregan al
-// errorHandler central mediante next(err).
+import { env } from '../config/env.js';
 import { AppError } from '../errors/AppError.js';
-import * as articlesService from '../services/articlesService.js';
 import { AppErrorDescription } from '../errors/AppErrorDescription.js';
-import { articles } from '../services/articlesService.js';
-// GET: lee la paginación de la consulta y devuelve la lista de artículos.
+import * as articlesService from '../services/articlesService.js';
+import { AppErrorTitle } from '../errors/AppErrorTitle.js';
 export function list(req, res, next) {
     try {
-        // req.query siempre llega como texto: el controlador lo convierte.
+        // req.query always arrives as text: the controller converts it.
         const page = Number(req.query.page ?? 1);
         const limit = Number(req.query.limit ?? 20);
-        const sinDescripcion = Number(req.query.limit ?? 1);
-        if (sinDescripcion == 1) {
-            const filteredArticles = articles.filter((articles) => articles.title === 'Sin descripcion');
-        }
-        res.json(articlesService.list(page, limit, sinDescripcion));
+        // Comprobamos si esta activado el filtro sinDescripcion
+        const sinDescripcion = req.query.sinDescripcion === '1';
+        // Recogemos el titulo si se ha enviado
+        const titulo = typeof req.query.titulo === 'string' ? req.query.titulo.trim() : '';
+        // Llamamos al servicio con los filtros
+        res.json(articlesService.list(page, limit, sinDescripcion, titulo));
     }
     catch (err) {
         next(err);
     }
 }
-// GET: busca un artículo por ID y devuelve 404 si no existe.
 export function getById(req, res, next) {
     try {
         const article = articlesService.getById(String(req.params.articleId));
@@ -34,30 +31,37 @@ export function getById(req, res, next) {
         next(err);
     }
 }
-// POST: valida los datos recibidos y crea un artículo con respuesta 201.
 export function create(req, res, next) {
-    console.log('[4] articlesController.create', req.requestId);
+    if (env.DEPURACION === 1) {
+        console.log('[4] articlesController.create', req.requestId);
+    }
     try {
         const { title, description } = req.body;
         if (!title || typeof title !== 'string') {
             throw new AppError(400, 'Missing required field: title', 'BAD_REQUEST');
         }
-        const article = articlesService.create(title.trim(), typeof description === 'string' ? description.trim() : '');
-        if (description == "ERROR") {
-            throw new AppErrorDescription(400, 'INVALID_DESCRIPTION', 'Description must not contain ERROR');
+        // Solo rechazamos la cadena exacta "ERROR", antes de guardar el artículo.
+        if (description === 'ERROR') {
+            throw new AppErrorDescription(400, 'Title must not contain ERROR', 'INVALID_TITLE');
         }
-        // Comprobar si la descripcion es valida
-        if (typeof description !== undefined) {
-            description == "Error";
+        if (title === "PROHIBIDO") {
+            throw new AppErrorTitle(400, 'Description must not contain PROHIBIDO', 'INVALID_DESCRIPTION');
         }
-        console.log('[5] Respuesta preparada: 201', req.requestId, { data: article });
+        let articleDescription = description;
+        // El valor predeterminado se aplica si el campo falta o es una cadena vacía.
+        if (description === undefined || description === '') {
+            articleDescription = 'Sin descripción';
+        }
+        const article = articlesService.create(title.trim(), articleDescription);
+        if (env.DEPURACION === 1) {
+            console.log('[5] Respuesta preparada: 201', req.requestId, { data: article });
+        }
         res.status(201).json({ data: article });
     }
     catch (err) {
         next(err);
     }
 }
-// PATCH: aplica los cambios enviados y devuelve 404 si el artículo no existe.
 export function update(req, res, next) {
     try {
         const { title, description } = req.body;

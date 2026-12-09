@@ -19,7 +19,7 @@ export function logger(req: Request, res: Response, next: NextFunction): void {
       durationMs: duration,
       timestamp: new Date().toISOString(),
     };
-    if (env.DEPURACION === 1) {
+    if (env.DEPURACION === 1 && duration >= env.UMBRAL_LOG_MS) {
       console.log(JSON.stringify(entry)); // Loguea en pantalla la información de la petición
     }
   });

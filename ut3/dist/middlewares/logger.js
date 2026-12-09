@@ -1,5 +1,8 @@
+import { env } from '../config/env.js';
 export function logger(req, res, next) {
-    console.log('[2] logger: entrada', req.requestId);
+    if (env.DEPURACION === 1) {
+        console.log('[2] logger: entrada', req.requestId);
+    }
     const start = performance.now(); // Empieza a medir lo que tarda la petición
     res.on('finish', () => {
         // Se ejecuta cuando la petición ha terminado después de pasar por todos los middlewares y handlers
@@ -12,7 +15,9 @@ export function logger(req, res, next) {
             durationMs: duration,
             timestamp: new Date().toISOString(),
         };
-        console.log(JSON.stringify(entry)); // Loguea en pantalla la información de la petición
+        if (env.DEPURACION === 1 && duration >= env.UMBRAL_LOG_MS) {
+            console.log(JSON.stringify(entry)); // Loguea en pantalla la información de la petición
+        }
     });
     next();
 }

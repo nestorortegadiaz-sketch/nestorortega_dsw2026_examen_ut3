@@ -12,10 +12,22 @@ import * as articlesService from '../services/articlesService.js';
 export function list(req: Request, res: Response, next: NextFunction): void {
   try {
     // req.query always arrives as text: the controller converts it.
-    const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 20);
+    let page = Number(req.query.page ?? 1);
+    let limit = Number(req.query.limit ?? 20);
     // Los parámetros de consulta llegan como texto: solo '1' activa el filtro.
     const sinDescripcion = req.query.sinDescripcion === '1';
+    if( page === undefined){
+      page = 1;
+    }
+    if (limit === undefined){
+      limit = 20
+    }
+    if (!page) {
+      throw new AppError(404,`INVALID_PAGINATION`, 'Page and limit must be positive integers');
+    }
+    if (!limit){
+       throw new AppError(404,`INVALID_PAGINATION`, 'Page and limit must be positive integers');
+    }
     res.json(articlesService.list(page, limit, sinDescripcion));
   } catch (err) {
     next(err);

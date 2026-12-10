@@ -13,6 +13,7 @@ import { notFound } from './middlewares/notFound.js';
 import { requestId } from './middlewares/requestId.js';
 import { articlesRouter } from './routes/articles.js';
 import { healthRouter } from './routes/health.js';
+import { MANTENIMIENTO } from './middlewares/maintenance.js';
 
 export function createApp(): Application {
   const app = express();
@@ -20,6 +21,7 @@ export function createApp(): Application {
   app.use(requestId); // first: everything after it can read req.requestId
   app.use(logger);
   app.use(express.json());
+  app.use(MANTENIMIENTO);
 
   app.use((req, _res, next) => {
     if (env.DEPURACION === 1) {

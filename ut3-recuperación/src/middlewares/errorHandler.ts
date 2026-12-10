@@ -3,6 +3,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { AppError } from '../errors/AppError.js';
 import { AppErrorDescription } from '../errors/AppErrorDescription.js';
+import { notFound } from './notFound.js';
+import { requestId } from './requestId.js';
 
 // Express recognises an error handler because it has FOUR parameters.
 // `_next` is never used, but it must be there: with three parameters Express
@@ -30,20 +32,23 @@ export function errorHandler(
 
   // Es un tipo independiente de AppError: ambos heredan directamente de Error.
   if (err instanceof AppErrorDescription) {
-    res.status(err.statusCode).json({ error: err.code ?? 'ERROR', message: err.message });
+    res.status(err.statusCode).json({ error: err.code ?? 'ERROR', message: err.message,requestId: req.requestId });
     return;
   }
 
   // Expected errors: thrown on purpose by our code (400, 404...).
   if (err instanceof AppError) {
-    res.status(err.statusCode).json({ error: err.code ?? 'ERROR', message: err.message });
+    res.status(err.statusCode).json({ error: err.code ?? 'ERROR', message: err.message, requestId: req.requestId });
     return;
   }
-
+  if (err instanceof notFound) {
+    res.status(404).json({ error: "NOT_FOUND", message: 'Mensaje: Route not found:${req.method} ${req.path} '});
+    return;
+  }
   // express.json() throws a SyntaxError when the body is not valid JSON.
   // It is the client's fault, so it is a 400, not a 500.
   if (err instanceof SyntaxError && 'body' in err) {
-    res.status(400).json({ error: 'INVALID_JSON', message: 'Request body is not valid JSON' });
+    res.status(400).json({ error: 'INVALID_JSON', message: 'Request body is not valid JSON', requestId: req.requestId });
     return;
   }
 

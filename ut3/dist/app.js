@@ -1,6 +1,7 @@
-// createApp() devuelve una aplicación Express configurada.
-// Al importar este archivo NO se debe abrir un puerto TCP: .listen() está en server.ts.
-// Los middlewares se ejecutan en el orden en que se registran (consulta la actividad 1):
+import { env } from './config/env.js';
+// createApp() returns a configured Express application.
+// Importing this file MUST NOT open a TCP port — .listen() lives in server.ts.
+// Middleware runs in the order it is registered (see Activity 1):
 // requestId → logger → express.json → routers → notFound → errorHandler.
 import express from 'express';
 import { errorHandler } from './middlewares/errorHandler.js';
@@ -11,20 +12,19 @@ import { articlesRouter } from './routes/articles.js';
 import { healthRouter } from './routes/health.js';
 export function createApp() {
     const app = express();
-    if (process.env.DEPURACION == undefined) {
-        process.env.DEPURACION == 0;
-    }
-    app.use(requestId); // primero: lo siguiente puede leer req.requestId
+    app.use(requestId); // first: everything after it can read req.requestId
     app.use(logger);
     app.use(express.json());
     app.use((req, _res, next) => {
-        console.log('[3] JSON procesado', req.requestId, req.body);
+        if (env.DEPURACION === 1) {
+            console.log('[3] JSON procesado', req.requestId, req.body);
+        }
         next();
     });
     app.use('/health', healthRouter);
     app.use('/api/v1/articles', articlesRouter);
-    app.use(notFound); // solo se alcanza cuando ningún router responde
-    app.use(errorHandler); // siempre va al final
+    app.use(notFound); // only reached when no router answered
+    app.use(errorHandler); // always last
     return app;
 }
 //# sourceMappingURL=app.js.map
